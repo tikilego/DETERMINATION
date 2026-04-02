@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Borç Takip Sistemi</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Inconsolata:wght@400;600;700&family=Mulish:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080b0f;
+  --s1: #0e1117;
+  --s2: #141820;
+  --s3: #1a2030;
+  --border: #1f2535;
+  --border2: #2a3348;
+  --green: #0fdb8e;
+  --green2: #07a368;
+  --blue: #3d9fff;
+  --orange: #ff7c38;
+  --yellow: #ffc542;
+  --red: #ff4f6a;
+  --text: #dce5f0;
+  --muted: #4e5f78;
+  --muted2: #7a8ba0;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Mulish',sans-serif;min-height:100vh;padding-bottom:60px}
+
+/* NOISE OVERLAY */
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:.4}
+
+.wrap{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:0 16px}
+
+/* HEADER */
+.header{padding:28px 0 16px;text-align:center}
+.logo{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;letter-spacing:6px;text-transform:uppercase;color:var(--green);line-height:1}
+.logo span{color:var(--muted)}
+.tagline{font-size:.68rem;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-top:5px}
+
+/* NAV TABS */
+.tabs{display:flex;gap:4px;background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:4px;margin:16px 0}
+.tab{flex:1;padding:9px 4px;text-align:center;font-family:'Syne',sans-serif;font-size:.7rem;letter-spacing:2px;text-transform:uppercase;border-radius:8px;cursor:pointer;color:var(--muted);transition:all .2s;border:none;background:none}
+.tab.active{background:var(--s3);color:var(--green);border:1px solid var(--border2)}
+
+/* PANELS */
+.panel{display:none}.panel.active{display:block}
+
+/* CÜZDAN KART */
+.cuzdan{background:linear-gradient(135deg,#0e1820,#0a1a14);border:1px solid rgba(15,219,142,.2);border-radius:16px;padding:20px;margin:0 0 16px;position:relative;overflow:hidden}
+.cuzdan::before{content:'';position:absolute;top:-30px;right:-30px;width:120px;height:120px;background:radial-gradient(circle,rgba(15,219,142,.1) 0%,transparent 70%);border-radius:50%}
+.cuzdan-label{font-size:.62rem;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.cuzdan-tutar{font-family:'Inconsolata',monospace;font-size:2.4rem;font-weight:700;color:var(--green);line-height:1}
+.cuzdan-tutar span{font-size:1rem;color:var(--green2)}
+.cuzdan-sub{display:flex;gap:16px;margin-top:10px}
+.cuzdan-sub-item{font-size:.72rem;color:var(--muted2)}
+.cuzdan-sub-item strong{color:var(--text);font-family:'Inconsolata',monospace}
+
+/* UYARI BANNER */
+.odeme-oneri{background:linear-gradient(135deg,rgba(255,124,56,.1),rgba(255,197,66,.05));border:1px solid rgba(255,124,56,.3);border-radius:12px;padding:14px 16px;margin:0 0 16px;display:none}
+.odeme-oneri.goster{display:block}
+.oneri-baslik{font-family:'Syne',sans-serif;font-size:.7rem;letter-spacing:2px;color:var(--orange);text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.oneri-liste{display:flex;flex-direction:column;gap:6px}
+.oneri-item{display:flex;justify-content:space-between;align-items:center;font-size:.82rem}
+.oneri-item .oneri-ad{color:var(--text)}
+.oneri-item .oneri-tutar{font-family:'Inconsolata',monospace;color:var(--yellow);font-weight:600}
+.oneri-btn{margin-top:10px;width:100%;padding:10px;background:rgba(255,124,56,.15);border:1px solid rgba(255,124,56,.3);border-radius:8px;color:var(--orange);font-family:'Syne',sans-serif;font-size:.7rem;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all .2s}
+.oneri-btn:hover{background:rgba(255,124,56,.25)}
+
+/* INPUT KART */
+.input-kart{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:18px;margin:0 0 14px}
+.input-kart-baslik{font-family:'Syne',sans-serif;font-size:.72rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.input-kart-baslik::before{content:'';width:4px;height:14px;background:var(--green);border-radius:2px;flex-shrink:0}
+.input-row{display:flex;gap:8px;align-items:stretch}
+.input-field{flex:1;background:var(--bg);border:1px solid var(--border2);border-radius:10px;padding:11px 14px;color:var(--text);font-family:'Inconsolata',monospace;font-size:1rem;outline:none;transition:border .2s}
+.input-field:focus{border-color:var(--green)}
+.input-field::placeholder{color:var(--muted)}
+.input-btn{background:var(--green);border:none;border-radius:10px;padding:11px 18px;color:#000;font-family:'Syne',sans-serif;font-size:.7rem;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.input-btn:hover{background:#0fefaa;transform:translateY(-1px)}
+.input-btn.secondary{background:var(--s3);color:var(--text);border:1px solid var(--border2)}
+.input-btn.secondary:hover{background:var(--border2)}
+
+/* GEÇMİŞ LOG */
+.log-liste{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:200px;overflow-y:auto}
+.log-item{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:.78rem}
+.log-item .log-tarih{color:var(--muted);font-size:.7rem}
+.log-item .log-tutar{font-family:'Inconsolata',monospace;font-weight:600}
+.log-item .log-tutar.gelir{color:var(--green)}
+.log-item .log-tutar.gider{color:var(--red)}
+.log-empty{text-align:center;padding:20px;color:var(--muted);font-size:.8rem}
+
+/* BORÇ LİSTESİ */
+.borc-liste{display:flex;flex-direction:column;gap:10px}
+.borc-kart{background:var(--s1);border:1px solid var(--border);border-radius:14px;overflow:hidden;transition:all .2s}
+.borc-kart.bitti{opacity:.45;border-color:rgba(15,219,142,.2)}
+.borc-header{display:flex;align-items:center;gap:8px;padding:12px 14px;overflow:hidden}
+.borc-checkbox{width:24px;height:24px;border:2px solid var(--border2);border-radius:7px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.borc-checkbox.checked{background:var(--green);border-color:var(--green)}
+.borc-checkbox.checked::after{content:'✓';color:#000;font-size:13px;font-weight:800}
+.borc-bilgi{flex:1;min-width:0;overflow:hidden}
+.borc-ad{font-size:.88rem;font-weight:600;display:flex;align-items:center;gap:6px}
+.borc-tag{font-size:.58rem;letter-spacing:1px;padding:2px 7px;border-radius:4px;text-transform:uppercase;font-weight:700}
+.tag-esim{background:rgba(255,124,56,.1);color:var(--orange);border:1px solid rgba(255,124,56,.25)}
+.tag-beni{background:rgba(61,159,255,.1);color:var(--blue);border:1px solid rgba(61,159,255,.25)}
+.borc-detay{font-size:.68rem;color:var(--muted);margin-top:2px}
+.borc-tutarlar{text-align:right;flex-shrink:0;min-width:80px;max-width:100px}
+.borc-kalan{font-family:'Inconsolata',monospace;font-size:.85rem;font-weight:700;color:var(--yellow);word-break:break-all;text-align:right;max-width:90px}
+.borc-aylik{font-size:.65rem;color:var(--muted);margin-top:1px}
+.borc-progress{height:3px;background:var(--border);margin:0 16px 12px}
+.borc-progress-fill{height:100%;background:linear-gradient(90deg,var(--green),var(--blue));border-radius:2px;transition:width .5s}
+
+/* HAFTALIK ÖZET */
+.haftalik-form{display:flex;flex-direction:column;gap:10px}
+.haftalik-input-row{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.haftalik-input-row label{font-size:.78rem;color:var(--muted2)}
+.haftalik-input-row input{background:none;border:none;outline:none;font-family:'Inconsolata',monospace;font-size:.95rem;color:var(--green);font-weight:600;width:100px;text-align:right}
+
+/* DURUM KARTLARI */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 16px}
+.stat{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:14px}
+.stat-val{font-family:'Inconsolata',monospace;font-size:1.3rem;font-weight:700}
+.stat-lbl{font-size:.62rem;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-top:3px}
+.stat.green .stat-val{color:var(--green)}
+.stat.red .stat-val{color:var(--red)}
+.stat.blue .stat-val{color:var(--blue)}
+.stat.yellow .stat-val{color:var(--yellow)}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--s3);border:1px solid var(--green);border-radius:10px;padding:10px 20px;font-size:.8rem;color:var(--green);z-index:999;transition:transform .3s;white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+.divider{height:1px;background:var(--border);margin:16px 0}
+.section-label{font-family:'Syne',sans-serif;font-size:.65rem;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+
+/* TAKVİM */
+.takvim-ay { background:var(--s1); border:1px solid var(--border); border-radius:14px; margin-bottom:16px; overflow:hidden; }
+.takvim-ay-baslik { font-family:'Syne',sans-serif; font-size:.9rem; letter-spacing:3px; text-transform:uppercase; color:var(--green); padding:14px 16px 10px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+.takvim-ay-baslik span { font-family:'Inconsolata',monospace; font-size:.75rem; color:var(--muted); }
+.takvim-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; padding:12px; }
+.gun-hucre { aspect-ratio:1; border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; font-size:.75rem; font-weight:600; background:var(--bg); border:1px solid var(--border); transition:all .15s; position:relative; }
+.gun-hucre:hover { border-color:var(--border2); background:var(--s2); }
+.gun-hucre.bos { background:transparent; border-color:transparent; cursor:default; }
+.gun-hucre.bugun { border-color:var(--green); color:var(--green); }
+.gun-hucre.gelir-var::after { content:''; position:absolute; bottom:3px; width:5px; height:5px; border-radius:50%; background:var(--green); }
+.gun-hucre.gider-var::after { content:''; position:absolute; bottom:3px; width:5px; height:5px; border-radius:50%; background:var(--red); }
+.gun-hucre.ikisi-var::after { content:''; position:absolute; bottom:3px; width:5px; height:5px; border-radius:50%; background:var(--yellow); }
+.gun-modal { display:none; background:var(--s2); border:1px solid var(--border2); border-radius:12px; margin:0 12px 12px; padding:14px; }
+.gun-modal.acik { display:block; }
+.gun-modal-baslik { font-family:'Syne',sans-serif; font-size:.75rem; letter-spacing:2px; color:var(--accent3, #4a9eff); text-transform:uppercase; margin-bottom:10px; display:flex; justify-content:space-between; }
+.gun-modal-item { display:flex; justify-content:space-between; font-size:.8rem; padding:6px 0; border-bottom:1px solid var(--border); }
+.gun-modal-item:last-child { border-bottom:none; }
+.takvim-gunler-header { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; padding:0 12px 4px; }
+.takvim-gunler-header span { text-align:center; font-size:.6rem; color:var(--muted); letter-spacing:1px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="header">
+  <div class="logo" style="font-size:1.3rem;letter-spacing:8px">DETERMINATION</div>
+  <div class="tagline">Disiplin · Sistem · Özgürlük</div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="goTab('gunluk')">Giriş</button>
+  <button class="tab" onclick="goTab('borclar')">Aylık</button>
+  <button class="tab" onclick="goTab('haftalik')">Haftalık</button>
+  <button class="tab" onclick="goTab('takvim')">Takvim</button>
+  <button class="tab" onclick="goTab('ozet')">Özet</button>
+</div>
+
+<!-- ===== GÜNLÜK PANEL ===== -->
+<div class="panel active" id="tab-gunluk">
+
+  <!-- CÜZDAN -->
+  <div class="cuzdan">
+    <div class="cuzdan-label">💰 Mevcut Cüzdan</div>
+    <div class="cuzdan-tutar" id="cuzdan-goster">0 <span>₺</span></div>
+    <div class="cuzdan-sub">
+      <div class="cuzdan-sub-item">Bu ay girilen: <strong id="ay-toplam-goster">0 ₺</strong></div>
+      <div class="cuzdan-sub-item">Ödenen: <strong id="ay-odenen-goster">0 ₺</strong></div>
+    </div>
+  </div>
+
+  <!-- ÖNERİ BANNER -->
+  <div class="odeme-oneri" id="oneri-banner">
+    <div class="oneri-baslik">⚡ Ödeme Zamanı!</div>
+    <div class="oneri-liste" id="oneri-liste"></div>
+  </div>
+
+  <!-- GÜNLÜK HATIRLATICI -->
+  <div id="gunluk-uyari" style="display:none;background:linear-gradient(135deg,rgba(255,197,66,.08),rgba(255,124,56,.05));border:1px solid rgba(255,197,66,.25);border-radius:12px;padding:12px 16px;margin:0 0 14px;display:none">
+    <div style="font-family:'Syne',sans-serif;font-size:.68rem;letter-spacing:2px;color:var(--yellow);text-transform:uppercase;margin-bottom:4px">⏰ Hatırlatıcı</div>
+    <div style="font-size:.82rem;color:var(--text)">Bugün henüz kazanç girmedin. Günü kapatmadan ekle!</div>
+  </div>
+
+  <!-- HIZLI ÖDEME PANELİ -->
+  <div id="hizli-odeme-panel" style="display:none;background:var(--s2);border:1px solid rgba(15,219,142,.3);border-radius:14px;padding:16px;margin:0 0 14px">
+    <div style="font-family:'Syne',sans-serif;font-size:.7rem;letter-spacing:2px;color:var(--green);text-transform:uppercase;margin-bottom:10px" id="hizli-baslik">Ödeme Onayla</div>
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <button class="input-btn" style="flex:1" onclick="hizliOnayla()">✓ Hızlı Öde — <span id="hizli-tutar-label"></span> ₺</button>
+      <button class="input-btn secondary" style="flex:none;padding:11px 14px" onclick="hizliPanelKapat()">✕</button>
+    </div>
+    <div style="font-size:.7rem;color:var(--muted);margin-bottom:8px;text-align:center">— ya da farklı tutar gir —</div>
+    <div class="input-row">
+      <input class="input-field" type="number" id="hizli-custom-tutar" placeholder="Farklı tutar...">
+      <button class="input-btn secondary" onclick="hizliCustomOde()">Öde</button>
+    </div>
+  </div>
+
+  <!-- SERBEST MANUEL ÖDEME -->
+  <div class="input-kart" id="manuel-kart">
+    <div class="input-kart-baslik" style="cursor:pointer;user-select:none" onclick="toggleManuel()">
+      Manuel Ödeme
+      <span id="manuel-toggle-icon" style="margin-left:auto;font-size:.8rem;color:var(--muted)">▼</span>
+    </div>
+    <div id="manuel-icerik" style="display:none">
+      <div style="font-size:.75rem;color:var(--muted2);margin-bottom:10px">Öneri dışı, acil veya öncelikli ödeme — her borç, her tutar</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <select id="manuel-borc-sec" onchange="manuelBorcBilgiGuncelle()" style="background:var(--bg);border:1px solid var(--border2);border-radius:10px;padding:10px 12px;color:var(--text);font-family:'Mulish',sans-serif;font-size:.85rem;outline:none;width:100%"></select>
+        <div class="input-row">
+          <input class="input-field" type="number" id="manuel-tutar" placeholder="Tutar gir (boş = aylık taksit)">
+          <button class="input-btn" onclick="manuelOdemeYap()">Öde</button>
+        </div>
+        <div id="manuel-borc-bilgi" style="font-size:.72rem;color:var(--muted);padding:4px 2px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GÜNLÜK KAZANÇ GİR -->
+  <div class="input-kart">
+    <div class="input-kart-baslik">Bugünkü Kazancı Gir</div>
+    <div class="input-row">
+      <input class="input-field" type="number" id="kazanc-input" placeholder="10000" min="0">
+      <button class="input-btn" onclick="kazancEkle()">+ Ekle</button>
+    </div>
+    <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+      <button class="input-btn secondary" style="padding:6px 12px;font-size:.65rem" onclick="hizliEkle(5000)">5K</button>
+      <button class="input-btn secondary" style="padding:6px 12px;font-size:.65rem" onclick="hizliEkle(8000)">8K</button>
+      <button class="input-btn secondary" style="padding:6px 12px;font-size:.65rem" onclick="hizliEkle(10000)">10K</button>
+      <button class="input-btn secondary" style="padding:6px 12px;font-size:.65rem" onclick="hizliEkle(15000)">15K</button>
+      <button class="input-btn secondary" style="padding:6px 12px;font-size:.65rem" onclick="hizliEkle(20000)">20K</button>
+    </div>
+  </div>
+
+  <!-- LOG -->
+  <div class="input-kart">
+    <div class="input-kart-baslik">Kazanç Geçmişi</div>
+    <div class="log-liste" id="log-liste">
+      <div class="log-empty">Henüz giriş yok</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== BORÇLAR PANEL ===== -->
+<div class="panel" id="tab-borclar">
+
+  <div class="section-label">Senin Borçların</div>
+  <div class="borc-liste" id="borc-liste-benim"></div>
+
+  <div class="divider"></div>
+
+  <div class="section-label" style="color:var(--orange)">Eşinin Borçları</div>
+  <div class="borc-liste" id="borc-liste-esim"></div>
+
+  <div class="divider"></div>
+
+  <div class="section-label" style="color:var(--yellow)">🪙 Hedefler</div>
+  <div class="borc-liste" id="borc-liste-hedef"></div>
+
+  <div style="margin-top:16px;background:var(--s1);border:1px solid rgba(255,79,106,.2);border-radius:12px;padding:14px 16px">
+    <div class="section-label" style="color:var(--red)">Borçtan Harcama Ekle</div>
+    <div style="font-size:.72rem;color:var(--muted2);margin-bottom:10px">Ödediğin paradan harcama yaptıysan borç geri artar</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <select id="harcama-borc-sec" style="background:var(--bg);border:1px solid var(--border2);border-radius:10px;padding:10px 12px;color:var(--text);font-family:'Mulish',sans-serif;font-size:.85rem;outline:none;width:100%"></select>
+      <div class="input-row">
+        <input class="input-field" type="number" id="harcama-tutar" placeholder="Harcama tutarı...">
+        <button class="input-btn" style="background:rgba(255,79,106,.2);color:var(--red);border:1px solid rgba(255,79,106,.3)" onclick="harcamaYap()">Ekle</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:10px;background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:14px 16px">
+    <div class="section-label">Manuel Ödeme Yap</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <select id="odeme-borc-sec" style="width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:10px;padding:10px 12px;color:var(--text);font-family:'Mulish',sans-serif;font-size:.85rem;outline:none"></select>
+      <div style="display:flex;gap:8px">
+        <input class="input-field" type="number" id="odeme-tutar-input" placeholder="Tutar (boş = aylık taksit)">
+        <button class="input-btn" style="flex-shrink:0" onclick="odemeYap()">Öde</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== HAFTALIK PANEL ===== -->
+<div class="panel" id="tab-haftalik">
+  <div class="input-kart">
+    <div class="input-kart-baslik">Haftalık Durum Güncelle</div>
+    <div class="haftalik-form" id="haftalik-form">
+      <!-- JS ile doldurulacak -->
+    </div>
+    <!-- Otomatik kaydediliyor -->
+  </div>
+
+  <div class="input-kart" id="haftalik-gecmis">
+    <div class="input-kart-baslik">Haftalık Özetler</div>
+    <div id="haftalik-liste" class="log-liste"><div class="log-empty">Henüz özet yok</div></div>
+  </div>
+</div>
+
+
+<!-- ===== TAKVİM PANEL ===== -->
+<div class="panel" id="tab-takvim">
+  <div id="takvim-container"></div>
+</div>
+
+<!-- ===== ÖZET PANEL ===== -->
+<div class="panel" id="tab-ozet">
+  <div class="stat-grid">
+    <div class="stat red"><div class="stat-val" id="oz-toplam-borc">675K</div><div class="stat-lbl">Toplam Borç</div></div>
+    <div class="stat green"><div class="stat-val" id="oz-cuzdan">0</div><div class="stat-lbl">Cüzdanda</div></div>
+    <div class="stat blue"><div class="stat-val" id="oz-odenen">0</div><div class="stat-lbl">Ödenen Toplam</div></div>
+    <div class="stat yellow"><div class="stat-val" id="oz-kalan-ay">—</div><div class="stat-lbl">Bu Ay Kalan</div></div>
+  </div>
+
+  <div class="input-kart">
+    <div class="input-kart-baslik">Genel Borç İlerlemesi</div>
+    <div style="margin-top:4px">
+      <div style="display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin-bottom:6px">
+        <span>Kalan: <span id="oz-kalan-borc-label" style="color:var(--yellow);font-family:'Inconsolata',monospace">675.000 ₺</span></span>
+        <span id="oz-pct">%0 tamamlandı</span>
+      </div>
+      <div style="height:8px;background:var(--border);border-radius:4px;overflow:hidden">
+        <div id="oz-bar" style="height:100%;width:0%;background:linear-gradient(90deg,var(--green),var(--blue));border-radius:4px;transition:width .6s"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-kart" id="ay-kapanis-kart" style="display:none">
+    <div class="input-kart-baslik">📅 Aylık Kapanış Özeti</div>
+    <div id="ay-kapanis-icerik"></div>
+  </div>
+
+  <div class="input-kart">
+    <div class="input-kart-baslik">Biten Borçlar 🎉</div>
+    <div id="biten-borclar" class="log-liste"><div class="log-empty">Henüz bitmedi — yakında!</div></div>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ========== STATE ==========
+const BASLANGIC_BORCLAR = [
+  { id:'vakif',    ad:'Vakıfbank Kredi',       kalan:200000, aylik:50000, sahip:'ben',  renk:'blue' },
+  { id:'ziraat',   ad:'Ziraat Bankası',         kalan:50000,  aylik:15000, sahip:'ben',  renk:'blue' },
+  { id:'gar_kart', ad:'Garanti Kredi Kartı',    kalan:75000,  aylik:25000, sahip:'ben',  renk:'blue' },
+  { id:'gar_avans',ad:'Garanti Avans',          kalan:50000,  aylik:12000, sahip:'ben',  renk:'blue' },
+  { id:'deniz',    ad:'Denizbank',              kalan:17000,  aylik:7500,  sahip:'ben',  renk:'blue' },
+  { id:'annem',    ad:'Annem Ziraat 100K',      kalan:100000, aylik:25000, sahip:'ben',  renk:'blue' },
+  { id:'kuveyt',   ad:'Kuveyt Türk',            kalan:25000,  aylik:15000, sahip:'ben',  renk:'blue' },
+  { id:'yapi',     ad:'Yapı Kredi 150K',        kalan:150000, aylik:35000, sahip:'esim', renk:'orange' },
+  { id:'akbank',   ad:'Akbank 50K',             kalan:50000,  aylik:15000, sahip:'esim', renk:'orange' },
+  { id:'esim_vz',  ad:'Eşim Vakıf+Ziraat 100K',kalan:100000, aylik:15000, sahip:'esim', renk:'orange' },
+  { id:'altin1',   ad:'Çeyrek Altın #1',         kalan:11000,  aylik:2000,  sahip:'hedef', renk:'yellow', oncelik:'dusuk' },
+  { id:'altin2',   ad:'Çeyrek Altın #2',         kalan:11000,  aylik:2000,  sahip:'hedef', renk:'yellow', oncelik:'dusuk' },
+];
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('borctrk_v2');
+    if (s) return JSON.parse(s);
+  } catch(e){}
+  return {
+    cuzdan: 0,
+    borclar: JSON.parse(JSON.stringify(BASLANGIC_BORCLAR)),
+    log: [],
+    haftalik: [],
+    toplamOdenen: 0
+  };
+}
+
+function saveState() {
+  try { localStorage.setItem('borctrk_v2', JSON.stringify(state)); } catch(e){}
+}
+
+// ========== TABS ==========
+function goTab(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  renderAll();
+}
+
+function oneriGor() {
+  goTab('borclar');
+  document.querySelectorAll('.tab')[1].classList.add('active');
+  document.querySelectorAll('.tab')[0].classList.remove('active');
+}
+
+// ========== KAZANÇ ==========
+function kazancEkle() {
+  const input = document.getElementById('kazanc-input');
+  const val = parseFloat(input.value);
+  if (!val || val <= 0) { showToast('Geçerli bir tutar gir!'); return; }
+  
+  const bugun = new Date();
+  const tarih = `${bugun.getDate().toString().padStart(2,'0')}/${(bugun.getMonth()+1).toString().padStart(2,'0')}`;
+  
+  state.cuzdan += val;
+  state.log.unshift({ id: Date.now(), tarih, tutar: val, tip: 'gelir', not: 'Gelir' });
+  if (state.log.length > 50) state.log = state.log.slice(0, 50);
+  
+  input.value = '';
+  saveState();
+  renderAll();
+  showToast(`+${val.toLocaleString('tr-TR')} ₺ cüzdana eklendi`);
+}
+
+function hizliEkle(val) {
+  const bugun = new Date();
+  const tarih = `${bugun.getDate().toString().padStart(2,'0')}/${(bugun.getMonth()+1).toString().padStart(2,'0')}`;
+  state.cuzdan += val;
+  state.log.unshift({ id: Date.now(), tarih, tutar: val, tip: 'gelir', not: 'Gelir' });
+  saveState();
+  renderAll();
+  showToast(`+${val.toLocaleString('tr-TR')} ₺ eklendi`);
+}
+
+// ========== ÖDEME ==========
+function odemeYap() {
+  const secim = document.getElementById('odeme-borc-sec').value;
+  const inputVal = document.getElementById('odeme-tutar-input').value;
+  if (!secim) { showToast('Borç seç!'); return; }
+  const borc = state.borclar.find(b => b.id === secim);
+  // Boş bırakılırsa aylık taksiti al
+  const tutar = inputVal ? parseFloat(inputVal) : Math.min(borc.aylik, borc.kalan);
+  if (!tutar || tutar <= 0) { showToast('Geçerli tutar gir!'); return; }
+  _yapOdeme(secim, tutar);
+  document.getElementById('odeme-tutar-input').value = '';
+}
+
+// ========== HIZLI ÖDEME ==========
+let hizliAktifId = null;
+let hizliAktifAylik = 0;
+
+function oneriHizliAc(borcId, aylik) {
+  hizliAktifId = borcId;
+  hizliAktifAylik = aylik;
+  const borc = state.borclar.find(b => b.id === borcId);
+  document.getElementById('hizli-baslik').textContent = borc.ad + ' — Hızlı Ödeme';
+  document.getElementById('hizli-tutar-label').textContent = aylik.toLocaleString('tr-TR');
+  document.getElementById('hizli-custom-tutar').value = '';
+  document.getElementById('hizli-odeme-panel').style.display = 'block';
+  document.getElementById('hizli-odeme-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function oneriTutarAc(borcId, aylik) {
+  hizliAktifId = borcId;
+  hizliAktifAylik = aylik;
+  const borc = state.borclar.find(b => b.id === borcId);
+  document.getElementById('hizli-baslik').textContent = borc.ad + ' — Tutar Gir';
+  document.getElementById('hizli-tutar-label').textContent = aylik.toLocaleString('tr-TR');
+  document.getElementById('hizli-custom-tutar').value = '';
+  document.getElementById('hizli-odeme-panel').style.display = 'block';
+  document.getElementById('hizli-custom-tutar').focus();
+  document.getElementById('hizli-odeme-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function hizliOnayla() {
+  if (!hizliAktifId) return;
+  _yapOdeme(hizliAktifId, hizliAktifAylik);
+  hizliPanelKapat();
+}
+
+function hizliCustomOde() {
+  const tutar = parseFloat(document.getElementById('hizli-custom-tutar').value);
+  if (!tutar || tutar <= 0) { showToast('Geçerli tutar gir!'); return; }
+  if (!hizliAktifId) return;
+  _yapOdeme(hizliAktifId, tutar);
+  hizliPanelKapat();
+}
+
+function hizliPanelKapat() {
+  document.getElementById('hizli-odeme-panel').style.display = 'none';
+  hizliAktifId = null;
+}
+
+function _yapOdeme(borcId, tutar) {
+  const borc = state.borclar.find(b => b.id === borcId);
+  if (!borc) return;
+  // Ödenecek gerçek tutar: istenen tutar ile kalan borcun minimuğu
+  const gercek = Math.min(tutar, borc.kalan);
+  // Cüzdanda bu kadar var mı?
+  if (gercek > state.cuzdan) {
+    showToast(`Cüzdanda yeterli para yok! (Gereken: ${gercek.toLocaleString('tr-TR')} ₺)`);
+    return;
+  }
+  borc.kalan -= gercek;
+  state.cuzdan -= gercek;
+  state.toplamOdenen = (state.toplamOdenen || 0) + gercek;
+  const bugun = new Date();
+  const tarih = `${bugun.getDate().toString().padStart(2,'0')}/${(bugun.getMonth()+1).toString().padStart(2,'0')}`;
+  state.log.unshift({ id: Date.now(), tarih, tutar: gercek, tip: 'gider', not: borc.ad });
+  if (borc.kalan <= 0) { borc.kalan = 0; showToast(`🎉 ${borc.ad} TAMAMEN ÖDENDİ!`); }
+  else showToast(`${borc.ad}: ${gercek.toLocaleString('tr-TR')} ₺ ödendi`);
+  saveState();
+  renderAll();
+}
+
+
+
+// ========== GÜNLÜK HATIRLATICI ==========
+function renderGunlukUyari() {
+  const el = document.getElementById('gunluk-uyari');
+  if (!el) return;
+  const bugun = new Date();
+  const bugunTarih = `${bugun.getDate().toString().padStart(2,'0')}/${(bugun.getMonth()+1).toString().padStart(2,'0')}`;
+  const bugunGiris = state.log.some(l => l.tarih === bugunTarih && l.tip === 'gelir');
+  // Sadece akşam 17:00 sonrası veya hiç girilmemişse göster
+  const saat = bugun.getHours();
+  if (!bugunGiris && saat >= 20) {
+    el.style.display = 'block';
+  } else if (!bugunGiris && saat < 17) {
+    el.style.display = 'none'; // sabah gösterme
+  } else {
+    el.style.display = 'none'; // girilmişse gizle
+  }
+}
+
+// ========== AYLIK KAPANIŞ ==========
+function renderAylikKapanis() {
+  const kart = document.getElementById('ay-kapanis-kart');
+  const icerik = document.getElementById('ay-kapanis-icerik');
+  if (!kart || !icerik) return;
+
+  const bugun = new Date();
+  const bugunAy = bugun.getMonth() + 1;
+  const bugunGun = bugun.getDate();
+  const aySonuGun = new Date(bugun.getFullYear(), bugunAy, 0).getDate();
+
+  // Ay sonu yaklaşıyorsa (son 3 gün) veya yeni ay başındaysa (ilk 3 gün) özeti göster
+  const ayBitti = bugunGun <= 3; // yeni ay başladı
+  const ayBitiyor = bugunGun >= aySonuGun - 2; // son 3 gün
+
+  if (!ayBitti && !ayBitiyor) { kart.style.display = 'none'; return; }
+
+  // Önceki ay veya bu ay
+  const ozetAy = ayBitti ? bugunAy - 1 : bugunAy;
+  const ozetYil = (ayBitti && bugunAy === 1) ? bugun.getFullYear() - 1 : bugun.getFullYear();
+  const AYLAR_TR = ['','Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+
+  const ayLog = state.log.filter(l => {
+    const [, la] = (l.tarih || '').split('/');
+    return parseInt(la) === ozetAy;
+  });
+
+  const toplamGelir = ayLog.filter(l => l.tip === 'gelir').reduce((s,l) => s+l.tutar, 0);
+  const toplamOdeme = ayLog.filter(l => l.tip === 'gider').reduce((s,l) => s+l.tutar, 0);
+  const girisSayisi = ayLog.filter(l => l.tip === 'gelir').length;
+
+  // Hangi borçlar bu ay ödendi
+  const odenenBorclar = [...new Set(
+    ayLog.filter(l => l.tip === 'gider').map(l => l.not.replace(' taksit','').replace(' (harcama geri)',''))
+  )];
+
+  // Biten borçlar (kalan = 0)
+  const bitenler = state.borclar.filter(b => b.kalan <= 0).map(b => b.ad);
+
+  kart.style.display = 'block';
+
+  const baslik = ayBitti
+    ? `${AYLAR_TR[ozetAy]} Kapanış Özeti`
+    : `${AYLAR_TR[ozetAy]} Kapanıyor — ${aySonuGun - bugunGun} gün kaldı`;
+
+  icerik.innerHTML = `
+    <div style="font-size:.78rem;font-weight:600;color:var(--text);margin-bottom:12px">${baslik}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px">
+        <div style="font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Toplam Gelir</div>
+        <div style="font-family:'Inconsolata',monospace;font-size:1.1rem;color:var(--green);font-weight:700;margin-top:4px">${toplamGelir.toLocaleString('tr-TR')} ₺</div>
+        <div style="font-size:.65rem;color:var(--muted);margin-top:2px">${girisSayisi} giriş</div>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px">
+        <div style="font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Toplam Ödeme</div>
+        <div style="font-family:'Inconsolata',monospace;font-size:1.1rem;color:var(--red);font-weight:700;margin-top:4px">${toplamOdeme.toLocaleString('tr-TR')} ₺</div>
+        <div style="font-size:.65rem;color:var(--muted);margin-top:2px">${odenenBorclar.length} borç ödendi</div>
+      </div>
+    </div>
+    ${odenenBorclar.length ? `
+    <div style="margin-bottom:10px">
+      <div style="font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Ödenen Borçlar</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px">
+        ${odenenBorclar.map(ad => `<span style="font-size:.7rem;padding:3px 9px;background:rgba(15,219,142,.08);border:1px solid rgba(15,219,142,.2);border-radius:5px;color:var(--green)">${ad}</span>`).join('')}
+      </div>
+    </div>` : ''}
+    ${bitenler.length ? `
+    <div style="background:rgba(15,219,142,.06);border:1px solid rgba(15,219,142,.2);border-radius:10px;padding:10px">
+      <div style="font-size:.7rem;color:var(--green);font-weight:600">🎉 Bu ay kapanan borçlar</div>
+      ${bitenler.map(ad => `<div style="font-size:.78rem;color:var(--text);margin-top:4px">✓ ${ad}</div>`).join('')}
+    </div>` : ''}
+    <div style="font-size:.75rem;color:var(--muted2);margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">
+      Net: <span style="font-family:'Inconsolata',monospace;color:${toplamGelir-toplamOdeme >= 0 ? 'var(--green)' : 'var(--red)'}">${(toplamGelir - toplamOdeme).toLocaleString('tr-TR')} ₺</span> kaldı cüzdanda
+    </div>
+  `;
+}
+
+// ========== TAKVİM ==========
+const TAKVIM_AYLAR = [
+  { ad: 'NİSAN', yil: 2026, ay: 4, gun: 30, baslangicGun: 2 }, // 1 Nisan 2026 = Çarşamba
+  { ad: 'MAYIS', yil: 2026, ay: 5, gun: 31, baslangicGun: 4 }, // 1 Mayıs 2026 = Cuma
+  { ad: 'HAZİRAN', yil: 2026, ay: 6, gun: 30, baslangicGun: 0 }, // 1 Haziran 2026 = Pazartesi
+  { ad: 'TEMMUZ', yil: 2026, ay: 7, gun: 31, baslangicGun: 2 }, // 1 Temmuz 2026 = Çarşamba
+  { ad: 'AĞUSTOS', yil: 2026, ay: 8, gun: 31, baslangicGun: 5 }, // 1 Ağustos 2026 = Cumartesi
+];
+
+let acikGunKey = null;
+
+function gunKey(yil, ay, gun) {
+  return `${yil}-${String(ay).padStart(2,'0')}-${String(gun).padStart(2,'0')}`;
+}
+
+function renderTakvim() {
+  const container = document.getElementById('takvim-container');
+  if (!container) return;
+  
+  const bugun = new Date();
+  const bugunKey = gunKey(bugun.getFullYear(), bugun.getMonth()+1, bugun.getDate());
+
+  container.innerHTML = TAKVIM_AYLAR.map(ayInfo => {
+    const gunler = [];
+    
+    // Boş hücreler (pazartesi bazlı)
+    for (let i = 0; i < ayInfo.baslangicGun; i++) gunler.push({ bos: true });
+    
+    // Günler
+    for (let g = 1; g <= ayInfo.gun; g++) {
+      const key = gunKey(ayInfo.yil, ayInfo.ay, g);
+      const loglar = state.log.filter(l => {
+        const [lg, la] = (l.tarih || '').split('/');
+        return parseInt(lg) === g && parseInt(la) === ayInfo.ay;
+      });
+      const gelirVar = loglar.some(l => l.tip === 'gelir');
+      const giderVar = loglar.some(l => l.tip === 'gider');
+      gunler.push({ gun: g, key, loglar, gelirVar, giderVar, bugun: key === bugunKey });
+    }
+    
+    // Toplam ay gelir/gider
+    const ayGelir = state.log.filter(l => {
+      const [, la] = (l.tarih||'').split('/');
+      return parseInt(la) === ayInfo.ay && l.tip === 'gelir';
+    }).reduce((s,l) => s+l.tutar, 0);
+    const ayGider = state.log.filter(l => {
+      const [, la] = (l.tarih||'').split('/');
+      return parseInt(la) === ayInfo.ay && l.tip === 'gider';
+    }).reduce((s,l) => s+l.tutar, 0);
+
+    const hucreHTML = gunler.map(g => {
+      if (g.bos) return `<div class="gun-hucre bos"></div>`;
+      const dot = g.gelirVar && g.giderVar ? 'ikisi-var' : g.gelirVar ? 'gelir-var' : g.giderVar ? 'gider-var' : '';
+      const secilik = acikGunKey === g.key ? 'style="background:var(--s3);border-color:var(--blue)"' : '';
+      return `<div class="gun-hucre ${g.bugun ? 'bugun' : ''} ${dot}" ${secilik} onclick="gunTikla('${g.key}', ${ayInfo.ay})">${g.gun}</div>`;
+    }).join('');
+
+    const modalHTML = gunler.filter(g => !g.bos).map(g => {
+      if (acikGunKey !== g.key || !g.loglar.length) return '';
+      const satirlar = g.loglar.map(l => `
+        <div class="gun-modal-item">
+          <span>${l.not || (l.tip === 'gelir' ? 'Gelir' : 'Gider')}</span>
+          <span style="font-family:'Inconsolata',monospace;color:${l.tip === 'gelir' ? 'var(--green)' : 'var(--red)'}">${l.tip === 'gelir' ? '+' : '-'}${l.tutar.toLocaleString('tr-TR')} ₺</span>
+        </div>
+      `).join('');
+      return `
+        <div class="gun-modal acik">
+          <div class="gun-modal-baslik">
+            <span>${g.gun} ${ayInfo.ad}</span>
+            <span style="color:var(--muted)">${g.loglar.length} işlem</span>
+          </div>
+          ${satirlar}
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="takvim-ay">
+        <div class="takvim-ay-baslik">
+          ${ayInfo.ad} ${ayInfo.yil}
+          <span>
+            <span style="color:var(--green)">+${ayGelir.toLocaleString('tr-TR')} ₺</span>
+            &nbsp;
+            <span style="color:var(--red)">-${ayGider.toLocaleString('tr-TR')} ₺</span>
+          </span>
+        </div>
+        <div class="takvim-gunler-header">
+          ${['Pt','Sa','Ça','Pe','Cu','Ct','Pz'].map(g => `<span>${g}</span>`).join('')}
+        </div>
+        <div class="takvim-grid">${hucreHTML}</div>
+        ${modalHTML}
+      </div>
+    `;
+  }).join('');
+}
+
+function gunTikla(key, ay) {
+  if (acikGunKey === key) {
+    acikGunKey = null;
+  } else {
+    acikGunKey = key;
+  }
+  renderTakvim();
+}
+
+// ========== BORÇTAN HARCAMA ==========
+function borcHarcama(borcId, tutar) {
+  // Ödenmiş borçtan geri harcama yapılınca borç tekrar artar
+  const borc = state.borclar.find(b => b.id === borcId);
+  if (!borc) return;
+  const baslangic = BASLANGIC_BORCLAR.find(x => x.id === borcId).kalan;
+  borc.kalan = Math.min(borc.kalan + tutar, baslangic);
+  state.cuzdan -= tutar;
+  if (state.cuzdan < 0) state.cuzdan = 0;
+  const bugun = new Date();
+  const tarih = `${bugun.getDate().toString().padStart(2,'0')}/${(bugun.getMonth()+1).toString().padStart(2,'0')}`;
+  state.log.unshift({ id: Date.now(), tarih, tutar, tip: 'gider', not: borc.ad + ' (harcama geri)' });
+  state.toplamOdenen = Math.max(0, (state.toplamOdenen || 0) - tutar);
+  saveState();
+  renderAll();
+  showToast(`${borc.ad}: ${tutar.toLocaleString('tr-TR')} ₺ harcama eklendi, borç güncellendi`);
+}
+
+// ========== RENDER ==========
+function haftalikOtoKaydet() {
+  const bugun = new Date();
+  const tarih = `${bugun.getDate().toString().padStart(2,'0')}/${(bugun.getMonth()+1).toString().padStart(2,'0')}`;
+  const haftaBasi = haftaBasiTarih(bugun);
+  const haftaSonu = new Date(haftaBasi); haftaSonu.setDate(haftaBasi.getDate() + 6);
+  const fmt = d => `${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')}`;
+  const aralik = `${fmt(haftaBasi)} – ${fmt(haftaSonu)}`;
+  const key = haftaKey(bugun);
+
+  const buHaftaLog = state.log.filter(l => {
+    if (!l.tarih) return false;
+    const [g, a] = l.tarih.split('/');
+    const logTarih = new Date(bugun.getFullYear(), parseInt(a)-1, parseInt(g));
+    return logTarih >= haftaBasi && logTarih <= haftaSonu;
+  });
+
+  const gelir = buHaftaLog.filter(l => l.tip === 'gelir').reduce((s,l) => s + l.tutar, 0);
+  const odeme = buHaftaLog.filter(l => l.tip === 'gider').reduce((s,l) => s + l.tutar, 0);
+  const snapshot = state.borclar.map(b => ({
+    ad: b.ad.split(' ')[0],
+    odendi: b.kalan <= 0 || buHaftaLog.some(l => l.tip === 'gider' && l.not.includes(b.ad))
+  }));
+
+  const kayit = {
+    key, hafta: 0, tarih, aralik, gelir, odeme,
+    cuzdan: state.cuzdan, snapshot
+  };
+
+  const mevcutIdx = state.haftalik.findIndex(h => h.key === key);
+  if (mevcutIdx >= 0) {
+    kayit.hafta = state.haftalik[mevcutIdx].hafta;
+    state.haftalik[mevcutIdx] = kayit;
+  } else {
+    kayit.hafta = state.haftalik.length + 1;
+    state.haftalik.unshift(kayit);
+  }
+}
+
+function renderAll() {
+  haftalikOtoKaydet();
+  renderCuzdan();
+  renderLog();
+  renderBorclar();
+  renderOneri();
+  renderOzet();
+  renderHaftalikForm();
+  renderOdemeSelect();
+  renderTakvim();
+  renderGunlukUyari();
+  renderAylikKapanis();
+}
+
+function renderCuzdan() {
+  document.getElementById('cuzdan-goster').innerHTML = state.cuzdan.toLocaleString('tr-TR') + ' <span>₺</span>';
+  
+  const bugun = new Date();
+  const ayLog = state.log.filter(l => {
+    const [g, a] = l.tarih.split('/');
+    return parseInt(a) === bugun.getMonth() + 1 && l.tip === 'gelir';
+  });
+  const ayToplam = ayLog.reduce((s, l) => s + l.tutar, 0);
+  const ayGider = state.log.filter(l => {
+    const [g, a] = l.tarih.split('/');
+    return parseInt(a) === bugun.getMonth() + 1 && l.tip === 'gider';
+  }).reduce((s, l) => s + l.tutar, 0);
+  
+  document.getElementById('ay-toplam-goster').textContent = ayToplam.toLocaleString('tr-TR') + ' ₺';
+  document.getElementById('ay-odenen-goster').textContent = ayGider.toLocaleString('tr-TR') + ' ₺';
+}
+
+const AYLAR = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+
+function tarihAyAdi(tarihStr) {
+  // tarihStr = "02/04" → Nisan
+  const parts = tarihStr.split('/');
+  const ayNo = parseInt(parts[1]) - 1;
+  return AYLAR[ayNo] || '';
+}
+
+function renderLog() {
+  const el = document.getElementById('log-liste');
+  if (!state.log.length) { el.innerHTML = '<div class="log-empty">Henüz giriş yok</div>'; return; }
+  
+  el.innerHTML = state.log.slice(0,20).map((l, i) => `
+    <div class="log-item" id="logrow-${l.id || i}">
+      <div style="flex:1">
+        <div style="font-size:.8rem">${l.not}</div>
+        <div class="log-tarih">${l.tarih} ${tarihAyAdi(l.tarih)}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="log-tutar ${l.tip}">${l.tip === 'gelir' ? '+' : '-'}${l.tutar.toLocaleString('tr-TR')} ₺</div>
+        ${i === 0 ? `<button onclick="logGeriAl()" style="background:rgba(255,79,106,.15);border:1px solid rgba(255,79,106,.3);border-radius:6px;padding:3px 8px;color:var(--red);font-size:.65rem;cursor:pointer;letter-spacing:1px">GERİ AL</button>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function logGeriAl() {
+  if (!state.log.length) return;
+  const son = state.log[0];
+  
+  // Cüzdanı geri al
+  if (son.tip === 'gelir') {
+    state.cuzdan -= son.tutar;
+    if (state.cuzdan < 0) state.cuzdan = 0;
+  } else if (son.tip === 'gider') {
+    // Ödemeyi geri al → borcu geri yükle
+    state.cuzdan += son.tutar;
+    state.toplamOdenen = Math.max(0, (state.toplamOdenen || 0) - son.tutar);
+    // Borcu bul ve kalan'ı geri ekle
+    const borcAdi = son.not.replace(' taksit', '');
+    const borc = state.borclar.find(b => b.ad === borcAdi || son.not.includes(b.ad));
+    if (borc) {
+      borc.kalan += son.tutar;
+      const baslangic = BASLANGIC_BORCLAR.find(x => x.id === borc.id);
+      if (baslangic && borc.kalan > baslangic.kalan) borc.kalan = baslangic.kalan;
+    }
+  }
+  
+  state.log.shift();
+  saveState();
+  renderAll();
+  showToast('Son işlem geri alındı');
+}
+
+function renderBorclar() {
+  const benimEl = document.getElementById('borc-liste-benim');
+  const esimEl = document.getElementById('borc-liste-esim');
+  
+  const benim = state.borclar.filter(b => b.sahip === 'ben');
+  const esim = state.borclar.filter(b => b.sahip === 'esim');
+  const hedef = state.borclar.filter(b => b.sahip === 'hedef');
+  
+  function kart(b) {
+    const BASLANGIC = BASLANGIC_BORCLAR.find(x => x.id === b.id).kalan;
+    const pct = Math.min(100, Math.round((1 - b.kalan / BASLANGIC) * 100));
+    const bitti = b.kalan <= 0;
+    const isHedef = b.sahip === 'hedef';
+    const tagClass = b.sahip === 'esim' ? 'tag-esim' : isHedef ? '' : 'tag-beni';
+    const tagLabel = b.sahip === 'esim' ? 'Eşim' : isHedef ? '🪙 Hedef' : 'Benim';
+    const tagStyle = isHedef ? 'background:rgba(255,197,66,.1);color:var(--yellow);border:1px solid rgba(255,197,66,.3);font-size:.58rem;letter-spacing:1px;padding:2px 7px;border-radius:4px;text-transform:uppercase;font-weight:700' : '';
+    return `
+      <div class="borc-kart ${bitti ? 'bitti' : ''}">
+        <div class="borc-header">
+          <div class="borc-checkbox ${bitti ? 'checked' : ''}" onclick="borcIsaretle('${b.id}')"></div>
+          <div class="borc-bilgi">
+            <div class="borc-ad">
+              ${b.ad}
+              <span class="${tagClass}" style="${tagStyle}">${tagLabel}</span>
+            </div>
+            <div class="borc-detay">${isHedef ? 'Aylık birikim: ~' : 'Aylık: ~'}${b.aylik.toLocaleString('tr-TR')} ₺ · %${pct} ${isHedef ? 'biriktirildi' : 'ödendi'}</div>
+          </div>
+          <div class="borc-tutarlar">
+            <div class="borc-kalan" style="${isHedef ? 'color:var(--yellow)' : ''}">${bitti ? (isHedef ? '✓ ALINDI' : '✓ BİTTİ') : b.kalan.toLocaleString('tr-TR') + ' ₺'}</div>
+            <div class="borc-aylik">${isHedef ? 'kalan' : 'kalan'}</div>
+          </div>
+        </div>
+        <div class="borc-progress">
+          <div class="borc-progress-fill" style="width:${pct}%;${isHedef ? 'background:linear-gradient(90deg,var(--yellow),var(--orange))' : ''}"></div>
+        </div>
+      </div>
+    `;
+  }
+  
+  benimEl.innerHTML = benim.map(kart).join('');
+  esimEl.innerHTML = esim.map(kart).join('');
+  const hedefEl = document.getElementById('borc-liste-hedef');
+  if (hedefEl) hedefEl.innerHTML = hedef.map(kart).join('');
+}
+
+function borcIsaretle(id) {
+  const borc = state.borclar.find(b => b.id === id);
+  if (!borc) return;
+  if (borc.kalan <= 0) { showToast('Bu borç zaten bitti!'); return; }
+  
+  // Gerçek ödenecek tutar: aylık veya kalan ne azsa
+  const gercek = Math.min(borc.aylik, borc.kalan);
+  if (state.cuzdan < gercek) {
+    showToast(`Cüzdanda yeterli para yok! (Gereken: ${gercek.toLocaleString('tr-TR')} ₺)`);
+    return;
+  }
+  _yapOdeme(id, gercek);
+}
+
+function renderOneri() {
+  const banner = document.getElementById('oneri-banner');
+  const liste = document.getElementById('oneri-liste');
+  
+  // En küçük ödenmesi gereken borç ne kadar? O kadar birikince öneri çıkar
+  const minGerekenTutar = state.borclar
+    .filter(b => b.kalan > 0)
+    .reduce((min, b) => Math.min(min, Math.min(b.aylik, b.kalan)), Infinity);
+  
+  if (state.cuzdan < minGerekenTutar || minGerekenTutar === Infinity) {
+    banner.classList.remove('goster');
+    return;
+  }
+  
+  // Cüzdan ne kadar büyükse o kadar fazla öneri göster
+  // Her ödenebilenin tamamını listele (maksimum 5)
+  let birikimKalan = state.cuzdan;
+  const onerilenler = [];
+  
+  const siralanmis = [...state.borclar]
+    .filter(b => b.kalan > 0)
+    // Önce borçlar (öncelik sırası), hedefler en sona
+    .sort((a, b) => {
+      if (a.oncelik === 'dusuk' && b.oncelik !== 'dusuk') return 1;
+      if (b.oncelik === 'dusuk' && a.oncelik !== 'dusuk') return -1;
+      return a.kalan - b.kalan;
+    });
+  
+  for (const b of siralanmis) {
+    const gerekenTutar = Math.min(b.aylik, b.kalan);
+    if (birikimKalan >= gerekenTutar) {
+      onerilenler.push(b);
+      birikimKalan -= gerekenTutar;
+      if (onerilenler.length >= 5) break;
+    }
+  }
+  
+  if (onerilenler.length === 0) {
+    banner.classList.remove('goster');
+    return;
+  }
+  
+  const toplamOneri = onerilenler.reduce((s, b) => s + b.aylik, 0);
+  banner.classList.add('goster');
+  liste.innerHTML = onerilenler.map(b => `
+    <div class="oneri-item" style="flex-direction:column;align-items:stretch;gap:6px;margin-bottom:4px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span class="oneri-ad" style="font-weight:600">${b.ad}</span>
+        <span class="oneri-tutar">${b.aylik.toLocaleString('tr-TR')} ₺</span>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button onclick="oneriHizliAc('${b.id}', ${b.aylik})" style="flex:1;padding:7px 10px;background:rgba(15,219,142,.15);border:1px solid rgba(15,219,142,.3);border-radius:8px;color:var(--green);font-family:'Syne',sans-serif;font-size:.65rem;letter-spacing:1px;cursor:pointer">⚡ HIZLI ÖDE</button>
+        <button onclick="oneriTutarAc('${b.id}', ${b.aylik})" style="flex:1;padding:7px 10px;background:rgba(255,197,66,.08);border:1px solid rgba(255,197,66,.25);border-radius:8px;color:var(--yellow);font-family:'Syne',sans-serif;font-size:.65rem;letter-spacing:1px;cursor:pointer">✎ TUTAR GİR</button>
+      </div>
+    </div>
+  `).join('') + `
+    <div style="border-top:1px solid rgba(255,124,56,.2);margin-top:6px;padding-top:6px;display:flex;justify-content:space-between;font-size:.75rem">
+      <span style="color:var(--muted)">Toplam önerilecek</span>
+      <span style="font-family:'Inconsolata',monospace;color:var(--orange);font-weight:700">${toplamOneri.toLocaleString('tr-TR')} ₺</span>
+    </div>
+  `;
+}
+
+function renderOzet() {
+  const toplamKalan = state.borclar.reduce((s, b) => s + b.kalan, 0);
+  const BASLANGIC_TOPLAM = 675000;
+  const odenen = state.toplamOdenen || 0;
+  const pct = Math.min(100, Math.round((odenen / BASLANGIC_TOPLAM) * 100));
+  
+  document.getElementById('oz-toplam-borc').textContent = toplamKalan >= 1000 ? Math.round(toplamKalan/1000) + 'K' : toplamKalan;
+  document.getElementById('oz-cuzdan').textContent = state.cuzdan >= 1000 ? Math.round(state.cuzdan/1000) + 'K' : state.cuzdan;
+  document.getElementById('oz-odenen').textContent = odenen >= 1000 ? Math.round(odenen/1000) + 'K' : odenen;
+  document.getElementById('oz-kalan-borc-label').textContent = toplamKalan.toLocaleString('tr-TR') + ' ₺';
+  document.getElementById('oz-pct').textContent = '%' + pct + ' tamamlandı';
+  document.getElementById('oz-bar').style.width = pct + '%';
+  
+  // Biten borçlar
+  const bitenler = state.borclar.filter(b => b.kalan <= 0);
+  const bitenEl = document.getElementById('biten-borclar');
+  if (bitenler.length === 0) {
+    bitenEl.innerHTML = '<div class="log-empty">Henüz bitmedi — yakında!</div>';
+  } else {
+    bitenEl.innerHTML = bitenler.map(b => `
+      <div class="log-item">
+        <div style="font-size:.82rem">🎉 ${b.ad}</div>
+        <div style="font-family:'Inconsolata',monospace;font-size:.8rem;color:var(--green)">BİTTİ</div>
+      </div>
+    `).join('');
+  }
+}
+
+function renderHaftalikForm() {
+  const form = document.getElementById('haftalik-form');
+  
+  // Bu haftanın başlangıcını hesapla (Pazartesi)
+  const bugun = new Date();
+  const haftaBasi = haftaBasiTarih(bugun);
+
+  // Log'dan bu hafta yapılan ödemeleri çek
+  const buHaftaGiderler = state.log.filter(l => {
+    if (l.tip !== 'gider') return false;
+    if (!l.tarih) return false;
+    const [g, a] = l.tarih.split('/');
+    const logTarih = new Date(bugun.getFullYear(), parseInt(a)-1, parseInt(g));
+    return logTarih >= haftaBasi;
+  });
+
+  // Her borç için bu hafta ödeme yapılmış mı kontrol et
+  const takipBorclar = state.borclar.filter(b => b.kalan > 0 || 
+    buHaftaGiderler.some(l => l.not.includes(b.ad)));
+
+  const tumBorclar = state.borclar; // bitmişler dahil kontrol için
+
+  form.innerHTML = `
+    <div style="font-size:.7rem;color:var(--muted);margin-bottom:4px;display:flex;justify-content:space-between">
+      <span>Borç</span>
+      <span>Bu hafta durumu</span>
+    </div>
+  ` + tumBorclar.filter(b => b.sahip === 'ben').map(b => {
+    const odendi = b.kalan <= 0 || buHaftaGiderler.some(l => l.not.includes(b.ad));
+    const bitti = b.kalan <= 0;
+    return `
+      <div style="display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid ${odendi ? 'rgba(15,219,142,.25)' : 'var(--border)'};border-radius:10px;padding:11px 14px;transition:all .2s">
+        <div style="width:20px;height:20px;border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;
+          background:${bitti ? 'var(--green)' : odendi ? 'rgba(15,219,142,.2)' : 'var(--border2)'};
+          border:2px solid ${bitti ? 'var(--green)' : odendi ? 'var(--green)' : 'var(--border2)'}">
+          ${odendi ? '<span style="color:' + (bitti ? '#000' : 'var(--green)') + ';font-weight:800">✓</span>' : ''}
+        </div>
+        <div style="flex:1">
+          <div style="font-size:.85rem;font-weight:500;color:${bitti ? 'var(--muted)' : 'var(--text)'}">${b.ad}</div>
+          <div style="font-size:.68rem;color:var(--muted);margin-top:1px">
+            ${bitti ? 'Borç bitti 🎉' : 'Kalan: ' + b.kalan.toLocaleString('tr-TR') + ' ₺ · Aylık: ' + b.aylik.toLocaleString('tr-TR') + ' ₺'}
+          </div>
+        </div>
+        <div style="font-size:.72rem;font-weight:700;letter-spacing:.5px;
+          color:${bitti ? 'var(--green)' : odendi ? 'var(--green)' : 'var(--yellow)'}">
+          ${bitti ? 'BİTTİ' : odendi ? 'ÖDENDİ' : 'BEKLİYOR'}
+        </div>
+      </div>
+    `;
+  }).join('') +
+
+  `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border)">
+    <div style="font-size:.65rem;letter-spacing:2px;text-transform:uppercase;color:var(--orange);margin-bottom:8px">Eşim</div>
+  </div>` +
+
+  tumBorclar.filter(b => b.sahip === 'esim').map(b => {
+    const odendi = b.kalan <= 0 || buHaftaGiderler.some(l => l.not.includes(b.ad));
+    const bitti = b.kalan <= 0;
+    return `
+      <div style="display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid ${odendi ? 'rgba(255,124,56,.2)' : 'var(--border)'};border-radius:10px;padding:11px 14px">
+        <div style="width:20px;height:20px;border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;
+          background:${bitti ? 'var(--orange)' : odendi ? 'rgba(255,124,56,.15)' : 'var(--border2)'};
+          border:2px solid ${bitti ? 'var(--orange)' : odendi ? 'var(--orange)' : 'var(--border2)'}">
+          ${odendi ? '<span style="color:' + (bitti ? '#000' : 'var(--orange)') + ';font-weight:800">✓</span>' : ''}
+        </div>
+        <div style="flex:1">
+          <div style="font-size:.85rem;font-weight:500;color:${bitti ? 'var(--muted)' : 'var(--text)'}">${b.ad}</div>
+          <div style="font-size:.68rem;color:var(--muted);margin-top:1px">
+            ${bitti ? 'Borç bitti 🎉' : 'Kalan: ' + b.kalan.toLocaleString('tr-TR') + ' ₺ · Aylık: ' + b.aylik.toLocaleString('tr-TR') + ' ₺'}
+          </div>
+        </div>
+        <div style="font-size:.72rem;font-weight:700;letter-spacing:.5px;
+          color:${bitti ? 'var(--orange)' : odendi ? 'var(--orange)' : 'var(--yellow)'}">
+          ${bitti ? 'BİTTİ' : odendi ? 'ÖDENDİ' : 'BEKLİYOR'}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Özet satırı
+  const toplamBekleyen = tumBorclar.filter(b => b.kalan > 0 && !buHaftaGiderler.some(l => l.not.includes(b.ad))).length;
+  const toplamOdendi = tumBorclar.filter(b => b.kalan <= 0 || buHaftaGiderler.some(l => l.not.includes(b.ad))).length;
+  form.innerHTML += `
+    <div style="background:var(--s2);border:1px solid var(--border2);border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+      <span style="font-size:.75rem;color:var(--muted)">Bu hafta durum</span>
+      <span style="font-family:'Inconsolata',monospace;font-size:.85rem">
+        <span style="color:var(--green)">${toplamOdendi} ✓</span>
+        <span style="color:var(--muted)"> / </span>
+        <span style="color:var(--yellow)">${toplamBekleyen} bekliyor</span>
+      </span>
+    </div>
+  `;
+  
+  // Haftalık geçmiş
+  const gecmisEl = document.getElementById('haftalik-liste');
+  if (!state.haftalik.length) {
+    gecmisEl.innerHTML = '<div class="log-empty">Henüz özet yok — Kaydet\'e bas</div>';
+  } else {
+    gecmisEl.innerHTML = state.haftalik.slice(0, 8).map(h => `
+      <div class="log-item" style="flex-direction:column;align-items:flex-start;gap:8px">
+        <div style="display:flex;justify-content:space-between;width:100%">
+          <div>
+            <div style="font-size:.82rem;font-weight:600">Hafta ${h.hafta}</div>
+            <div class="log-tarih">${h.aralik || h.tarih}</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-family:'Inconsolata',monospace;font-size:.78rem;color:var(--green)">+${(h.gelir||0).toLocaleString('tr-TR')} ₺ gelir</div>
+            <div style="font-family:'Inconsolata',monospace;font-size:.72rem;color:var(--red)">-${(h.odeme||0).toLocaleString('tr-TR')} ₺ ödeme</div>
+          </div>
+        </div>
+        ${h.snapshot ? `<div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${h.snapshot.map(s => `<span style="font-size:.62rem;padding:2px 8px;border-radius:4px;background:${s.odendi ? 'rgba(15,219,142,.1)' : 'rgba(255,197,66,.1)'};color:${s.odendi ? 'var(--green)' : 'var(--yellow)'};border:1px solid ${s.odendi ? 'rgba(15,219,142,.2)' : 'rgba(255,197,66,.2)'}">${s.ad}: ${s.odendi ? '✓' : '—'}</span>`).join('')}
+        </div>` : ''}
+      </div>
+    `).join('');
+  }
+}
+
+function haftaBasiTarih(d) {
+  const gunNo = d.getDay() === 0 ? 6 : d.getDay() - 1;
+  const bas = new Date(d);
+  bas.setDate(d.getDate() - gunNo);
+  bas.setHours(0,0,0,0);
+  return bas;
+}
+
+function haftaKey(d) {
+  const bas = haftaBasiTarih(d);
+  return `${bas.getFullYear()}-W${String(bas.getDate()).padStart(2,'0')}-${String(bas.getMonth()+1).padStart(2,'0')}`;
+}
+
+function haftalikKaydet() {
+  const bugun = new Date();
+  const tarih = `${bugun.getDate().toString().padStart(2,'0')}/${(bugun.getMonth()+1).toString().padStart(2,'0')}`;
+  const haftaBasi = haftaBasiTarih(bugun);
+  const haftaSonu = new Date(haftaBasi); haftaSonu.setDate(haftaBasi.getDate() + 6);
+  const fmt = d => `${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')}`;
+  const aralik = `${fmt(haftaBasi)} – ${fmt(haftaSonu)}`;
+  const key = haftaKey(bugun);
+
+  // Aynı hafta zaten kaydedildiyse üzerine yaz
+  const mevcutIdx = state.haftalik.findIndex(h => h.key === key);
+
+  const buHaftaLog = state.log.filter(l => {
+    if (!l.tarih) return false;
+    const [g, a] = l.tarih.split('/');
+    const logTarih = new Date(bugun.getFullYear(), parseInt(a)-1, parseInt(g));
+    return logTarih >= haftaBasi && logTarih <= haftaSonu;
+  });
+
+  const gelir = buHaftaLog.filter(l => l.tip === 'gelir').reduce((s,l) => s + l.tutar, 0);
+  const odeme = buHaftaLog.filter(l => l.tip === 'gider').reduce((s,l) => s + l.tutar, 0);
+  const snapshot = state.borclar.map(b => ({
+    ad: b.ad.split(' ')[0],
+    odendi: b.kalan <= 0 || buHaftaLog.some(l => l.tip === 'gider' && l.not.includes(b.ad))
+  }));
+
+  const kayit = {
+    key, hafta: mevcutIdx >= 0 ? state.haftalik[mevcutIdx].hafta : state.haftalik.length + 1,
+    tarih, aralik, gelir, odeme, cuzdan: state.cuzdan, snapshot
+  };
+
+  if (mevcutIdx >= 0) {
+    state.haftalik[mevcutIdx] = kayit;
+    showToast('Bu haftanın özeti güncellendi!');
+  } else {
+    state.haftalik.unshift(kayit);
+    showToast('Yeni hafta özeti kaydedildi!');
+  }
+  
+  saveState();
+  renderAll();
+}
+
+function renderOdemeSelect() {
+  const opts = state.borclar
+    .filter(b => b.kalan > 0)
+    .map(b => `<option value="${b.id}">${b.ad} — Kalan: ${b.kalan.toLocaleString('tr-TR')} ₺ / Aylık: ${b.aylik.toLocaleString('tr-TR')} ₺</option>`)
+    .join('');
+  const sel = document.getElementById('odeme-borc-sec');
+  if (sel) sel.innerHTML = opts;
+  const msel = document.getElementById('manuel-borc-sec');
+  if (msel) { msel.innerHTML = opts; manuelBorcBilgiGuncelle(); }
+  const hsel = document.getElementById('harcama-borc-sec');
+  if (hsel) hsel.innerHTML = state.borclar
+    .map(b => `<option value="${b.id}">${b.ad} — Kalan: ${b.kalan.toLocaleString('tr-TR')} ₺</option>`)
+    .join('');
+}
+
+function toggleManuel() {
+  const ic = document.getElementById('manuel-icerik');
+  const icon = document.getElementById('manuel-toggle-icon');
+  const acik = ic.style.display !== 'none';
+  ic.style.display = acik ? 'none' : 'block';
+  icon.textContent = acik ? '▼' : '▲';
+  if (!acik) renderOdemeSelect();
+}
+
+function manuelBorcBilgiGuncelle() {
+  const sel = document.getElementById('manuel-borc-sec');
+  const bilgi = document.getElementById('manuel-borc-bilgi');
+  if (!sel || !bilgi) return;
+  const borc = state.borclar.find(b => b.id === sel.value);
+  if (!borc) return;
+  bilgi.textContent = `Kalan: ${borc.kalan.toLocaleString('tr-TR')} ₺ · Aylık taksit: ${borc.aylik.toLocaleString('tr-TR')} ₺ · Cüzdan: ${state.cuzdan.toLocaleString('tr-TR')} ₺`;
+}
+
+function harcamaYap() {
+  const sel = document.getElementById('harcama-borc-sec');
+  const tutar = parseFloat(document.getElementById('harcama-tutar').value);
+  if (!sel?.value || !tutar || tutar <= 0) { showToast('Borç seç ve tutar gir!'); return; }
+  borcHarcama(sel.value, tutar);
+  document.getElementById('harcama-tutar').value = '';
+}
+
+function manuelOdemeYap() {
+  const sel = document.getElementById('manuel-borc-sec');
+  const input = document.getElementById('manuel-tutar');
+  const borcId = sel?.value;
+  if (!borcId) { showToast('Borç seç!'); return; }
+  const borc = state.borclar.find(b => b.id === borcId);
+  // Tutar boşsa aylık taksit al, yoksa girilen tutar
+  const tutar = input.value ? parseFloat(input.value) : Math.min(borc.aylik, borc.kalan);
+  if (!tutar || tutar <= 0) { showToast('Geçerli tutar gir!'); return; }
+  _yapOdeme(borcId, tutar);
+  input.value = '';
+}
+
+// ========== TOAST ==========
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ========== INIT ==========
+renderAll();
+</script>
+</body>
+</html>
